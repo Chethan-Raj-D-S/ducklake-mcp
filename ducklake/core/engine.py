@@ -32,20 +32,27 @@ class DuckLakeEngine:
         # Guard against malicious or mutating calls in read mode if not intentional
         clean_sql = sql.strip().rstrip(";")
         
-        # Execute query
-        rel = self.con.sql(clean_sql)
-        cols = rel.columns
-        
-        # Determine total rows
+        cursor = self.con.cursor()
         try:
-            total_count = rel.shape[0]
-        except Exception:
-            total_count = -1
+            rel = cursor.sql(clean_sql)
+            cols = list(rel.columns)
+            
+            # Fetch bounded rows plus 1 to detect truncation
+            bounded_rel = cursor.sql(f"SELECT * FROM ({clean_sql}) LIMIT {max_rows + 1};")
+            fetched = bounded_rel.fetchall()
+            is_truncated = len(fetched) > max_rows
+            actual_rows = fetched[:max_rows]
 
-        # Fetch bounded rows
-        fetched = rel.limit(max_rows + 1).fetchall()
-        is_truncated = len(fetched) > max_rows
-        actual_rows = fetched[:max_rows]
+            # Approximate or bounded row count
+            total_count = len(actual_rows)
+            if is_truncated:
+                try:
+                    count_row = cursor.execute(f"SELECT COUNT(*) FROM ({clean_sql});").fetchone()
+                    total_count = count_row[0] if count_row else -1
+                except Exception:
+                    total_count = -1
+        finally:
+            cursor.close()
 
         rows_data: List[Dict[str, Any]] = []
         for r in actual_rows:
