@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/ducklake-mcp-logo-512.png" alt="DuckLake-MCP Logo" width="160" />
+</p>
+
 # DuckLake-MCP: 100% Offline Embedded Analytics & Parquet Lakehouse MCP Server
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
